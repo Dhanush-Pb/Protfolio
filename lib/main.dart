@@ -11,7 +11,7 @@ class PortfolioApp extends StatelessWidget {
   const PortfolioApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Dhanush PB | Flutter • AI • 3D Developer',
+        title: 'Dhanush PB | Software Engineer – Flutter, AI/ML & Game Dev',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
