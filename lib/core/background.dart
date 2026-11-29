@@ -38,7 +38,7 @@ class _AmbientBackgroundState extends State<AmbientBackground>
 
   @override
   Widget build(BuildContext context) {
-    final count = Rx.of(context).mobile ? 26 : 46;
+    final count = Rx.of(context).mobile ? 18 : 46;
     return Stack(fit: StackFit.expand, children: [
       const RepaintBoundary(
         child: Stack(fit: StackFit.expand, children: [

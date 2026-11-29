@@ -96,7 +96,10 @@ class _HomePageState extends State<HomePage>
       if (box.localToGlobal(Offset.zero).dy <= vh * 0.4) a = i;
     }
     final top = _sc.offset > 600;
-    if (a != _active && a > 0 && !MediaQuery.disableAnimationsOf(context)) {
+    if (a != _active &&
+        a > 0 &&
+        !lowFx(context) &&
+        !MediaQuery.disableAnimationsOf(context)) {
       _streak.forward(from: 0); // neon sweep on section change
     }
     if (a != _active || top != _showTop) {

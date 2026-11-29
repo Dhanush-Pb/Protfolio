@@ -11,7 +11,7 @@ class SkillsSection extends StatefulWidget {
 }
 
 class _SkillsSectionState extends State<SkillsSection> {
-  int _tab = 1; // start on AI & ML
+  int _tab = 0; // start on Mobile & Full-Stack
 
   @override
   Widget build(BuildContext context) {

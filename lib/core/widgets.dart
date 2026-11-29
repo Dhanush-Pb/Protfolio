@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'theme.dart';
@@ -440,6 +441,15 @@ class _FxClip extends CustomClipper<Path> {
   bool shouldReclip(covariant _FxClip o) => o.c != c || o.fx != fx;
 }
 
+/// True on phones (by screen width or OS). Heavy 3D / clip section
+/// transitions are skipped there; per-item Reveal animations still play.
+bool lowFx(BuildContext c) {
+  final p = defaultTargetPlatform;
+  return Rx.of(c).mobile ||
+      p == TargetPlatform.android ||
+      p == TargetPlatform.iOS;
+}
+
 class SectionTransition extends StatefulWidget {
   final Widget child;
   final SecFx fx;
@@ -456,7 +466,7 @@ class _SectionTransitionState extends State<SectionTransition>
       CurvedAnimation(parent: _c, curve: Curves.easeOutQuart);
   late final Animation<double> _clip = CurvedAnimation(
       parent: _c, curve: const Interval(0, 0.7, curve: Curves.easeInOutCubic));
-  bool _started = false;
+  bool _started = false, _light = false;
   double _vh = 800;
 
   @override
@@ -469,8 +479,9 @@ class _SectionTransitionState extends State<SectionTransition>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // respect "reduce motion": show the section immediately
-    if (MediaQuery.disableAnimationsOf(context) && !_started) {
+    _light = lowFx(context);
+    // phones and "reduce motion": no whole-section transform, show at once
+    if ((MediaQuery.disableAnimationsOf(context) || _light) && !_started) {
       _started = true;
       ScrollBus.i.removeListener(_check);
       _c.value = 1;
@@ -497,6 +508,7 @@ class _SectionTransitionState extends State<SectionTransition>
 
   @override
   Widget build(BuildContext context) {
+    if (_light) return widget.child; // zero extra layers on phones
     _vh = MediaQuery.sizeOf(context).height;
     final m = Rx.of(context).mobile ? 0.55 : 1.0;
     return AnimatedBuilder(
