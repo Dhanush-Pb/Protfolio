@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "dhanush-pb",
     "public": "build/web",
     "ignore": [
       "firebase.json",
@@ -10,6 +11,20 @@
       {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(png|jpg|jpeg|webp|svg|ico|woff|woff2|ttf|otf)",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      },
+      {
+        "source": "{index.html,flutter_service_worker.js,manifest.json,version.json,flutter_bootstrap.js}",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
       }
     ]
   }
