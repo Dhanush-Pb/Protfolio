@@ -98,7 +98,6 @@ class _HomePageState extends State<HomePage>
     final top = _sc.offset > 600;
     if (a != _active &&
         a > 0 &&
-        !lowFx(context) &&
         !MediaQuery.disableAnimationsOf(context)) {
       _streak.forward(from: 0); // neon sweep on section change
     }

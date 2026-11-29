@@ -441,13 +441,38 @@ class _FxClip extends CustomClipper<Path> {
   bool shouldReclip(covariant _FxClip o) => o.c != c || o.fx != fx;
 }
 
-/// True on phones (by screen width or OS). Heavy 3D / clip section
-/// transitions are skipped there; per-item Reveal animations still play.
+/// True on phones and tablets (by screen width or OS). They get the light,
+/// 2D version of the section transitions below (no 3D perspective, no path
+/// clip), so the motion feels the same as on the web but stays smooth.
 bool lowFx(BuildContext c) {
   final p = defaultTargetPlatform;
   return Rx.of(c).mobile ||
       p == TargetPlatform.android ||
       p == TargetPlatform.iOS;
+}
+
+/// Axis-aligned clip used on phones. A plain rect clip is far cheaper than
+/// the anti-aliased path clip used on desktop.
+class _RectFxClip extends CustomClipper<Rect> {
+  final SecFx fx;
+  final double c; // 0..1 clip progress
+  const _RectFxClip(this.fx, this.c);
+  @override
+  Rect getClip(Size s) {
+    switch (fx) {
+      case SecFx.shutter: // opens from the centre line outwards
+        return Rect.fromLTWH(s.width * (1 - c) / 2, 0, s.width * c, s.height);
+      case SecFx.door: // wipes left to right
+        return Rect.fromLTWH(
+            0, 0, s.width * (c * 1.5).clamp(0.0, 1.0), s.height);
+      case SecFx.flipUp:
+      case SecFx.iris:
+        return Offset.zero & s;
+    }
+  }
+
+  @override
+  bool shouldReclip(covariant _RectFxClip o) => o.c != c || o.fx != fx;
 }
 
 class SectionTransition extends StatefulWidget {
@@ -466,7 +491,7 @@ class _SectionTransitionState extends State<SectionTransition>
       CurvedAnimation(parent: _c, curve: Curves.easeOutQuart);
   late final Animation<double> _clip = CurvedAnimation(
       parent: _c, curve: const Interval(0, 0.7, curve: Curves.easeInOutCubic));
-  bool _started = false, _light = false;
+  bool _started = false, _mob = false;
   double _vh = 800;
 
   @override
@@ -479,9 +504,9 @@ class _SectionTransitionState extends State<SectionTransition>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _light = lowFx(context);
-    // phones and "reduce motion": no whole-section transform, show at once
-    if ((MediaQuery.disableAnimationsOf(context) || _light) && !_started) {
+    _mob = lowFx(context);
+    // "reduce motion" accessibility setting: show the section at once
+    if (MediaQuery.disableAnimationsOf(context) && !_started) {
       _started = true;
       ScrollBus.i.removeListener(_check);
       _c.value = 1;
@@ -499,17 +524,75 @@ class _SectionTransitionState extends State<SectionTransition>
     if (_started || !mounted) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
-    if (box.localToGlobal(Offset.zero).dy < _vh * 0.85) {
+    // phones start a little earlier so the motion finishes as it enters view
+    if (box.localToGlobal(Offset.zero).dy < _vh * (_mob ? 0.92 : 0.85)) {
       _started = true;
       ScrollBus.i.removeListener(_check);
+      _c.duration = Duration(milliseconds: _mob ? 1000 : 1500);
       _c.forward();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_light) return widget.child; // zero extra layers on phones
     _vh = MediaQuery.sizeOf(context).height;
+    return _mob ? _buildMobile() : _buildDesktop();
+  }
+
+  // ---------------------------------------------------------------- phones
+  // Everything scales / rotates from the TOP edge. Sections on a phone are
+  // thousands of pixels tall, so scaling from the centre would shove the top
+  // of the section hundreds of pixels off-screen.
+  Widget _buildMobile() => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (_, ch) {
+          final e = _e.value, k = 1 - e;
+          final done = _c.isCompleted;
+          Matrix4 mtx;
+          var al = Alignment.topCenter;
+          switch (widget.fx) {
+            case SecFx.shutter:
+              final s = 1.06 - 0.06 * e;
+              mtx = Matrix4.identity()
+                ..translate(0.0, 36.0 * k)
+                ..scale(s, s, 1.0);
+              break;
+            case SecFx.door:
+              final s = 0.95 + 0.05 * e;
+              mtx = Matrix4.identity()
+                ..translate(-70.0 * k, 24.0 * k)
+                ..scale(s, s, 1.0);
+              al = Alignment.topLeft;
+              break;
+            case SecFx.flipUp:
+              final s = 0.94 + 0.06 * e;
+              mtx = Matrix4.identity()
+                ..translate(0.0, 120.0 * k)
+                ..scale(s, s, 1.0);
+              break;
+            case SecFx.iris:
+              final s = 0.9 + 0.1 * e;
+              mtx = Matrix4.identity()
+                ..translate(0.0, 60.0 * k)
+                ..rotateZ(0.03 * k)
+                ..scale(s, s, 1.0);
+              break;
+          }
+          return Transform(
+            transform: mtx,
+            alignment: al,
+            child: ClipRect(
+              clipper: _RectFxClip(widget.fx, _clip.value),
+              clipBehavior: done ? Clip.none : Clip.hardEdge,
+              child: ch,
+            ),
+          );
+        },
+      );
+
+  // --------------------------------------------------------------- desktop
+  Widget _buildDesktop() {
     final m = Rx.of(context).mobile ? 0.55 : 1.0;
     return AnimatedBuilder(
       animation: _c,
