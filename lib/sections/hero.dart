@@ -103,10 +103,10 @@ class _HeroText extends StatelessWidget {
                 repeatForever: true,
                 pause: const Duration(milliseconds: 1400),
                 animatedTexts: [
-                      for (final s in const [ 
+                      for (final s in const [
+                    'Flutter Developer', 
+                    'Software Engineer',    
                     'AI & ML Engineer',
-                    'Flutter Developer',
-                    'Software Engineer',
                     '3D Game Engineer',
                     'Full-Stack Developer',
                   ])
