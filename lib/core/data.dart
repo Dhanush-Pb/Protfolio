@@ -12,7 +12,7 @@ const kWhatsApp = 'https://wa.me/919947191878';
 const kLinkedIn = 'https://www.linkedin.com/in/dhanush-pb/';
 const kGitHub = 'https://github.com/Dhanush-Pb';
 const kCv =
-    'https://drive.google.com/file/d/1eeLfi0a6ojXciA6YEXKKIXbcQZIm15Mx/view?usp=sharing';
+    'https://drive.google.com/file/d/1bK9YoKy3fndgFIkuXWBi88-yY4-Bn0NL/view?usp=sharing';
 const kLocation = 'Bangalore, Karnataka';
 const kMap = 'https://www.google.com/maps/search/?api=1&query=Bangalore';
 
