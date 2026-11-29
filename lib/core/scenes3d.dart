@@ -89,10 +89,12 @@ class _HoloCoreState extends State<HoloCore>
                 child: CustomPaint(painter: _CorePainter(_c, _drag)),
               ),
             ),
-            _chip(-0.92, -0.45, 0, Icons.psychology, 'AI', C.primary),
+            _chip(-0.92, -0.45, 0, Icons.flutter_dash, 'Flutter', C.green),
             _chip(0.95, -0.15, 1, Icons.hub_rounded, 'ML', C.cyan),
             _chip(-0.78, 0.72, 2, Icons.view_in_ar, '3D', C.pink),
-            _chip(0.75, 0.85, 3, Icons.flutter_dash, 'Flutter', C.green),
+           _chip(0.75, 0.85, 3, Icons.psychology, 'AI', C.primary),
+                
+
           ]),
         ),
       ),
