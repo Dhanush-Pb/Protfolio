@@ -10,7 +10,7 @@ class ProjectsSection extends StatefulWidget {
 }
 
 class _ProjectsSectionState extends State<ProjectsSection> {
-  static const _cats = ['All', 'Professional', 'Open Source', 'Mini Projects', 'AI'];
+  static const _cats = ['All', '3D Game', 'Professional', 'Open Source', 'Mini Projects', 'AI'];
   String _cat = 'All';
 
   List<Project> get _list {
@@ -113,9 +113,11 @@ class _Card extends StatelessWidget {
           ]),
           const SizedBox(height: 18),
           Row(children: [
-            const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC857)),
-            const SizedBox(width: 4),
-            Text(p.rating.toStringAsFixed(1), style: T.body(12.5, color: C.text)),
+            if (p.rating > 0) ...[
+              const Icon(Icons.star_rounded, size: 16, color: Color(0xFFFFC857)),
+              const SizedBox(width: 4),
+              Text(p.rating.toStringAsFixed(1), style: T.body(12.5, color: C.text)),
+            ],
             if (p.downloads != 'N/A') ...[
               const SizedBox(width: 14),
               const Icon(Icons.download_rounded, size: 15, color: C.muted),

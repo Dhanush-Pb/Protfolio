@@ -57,7 +57,6 @@ class _HeroText extends StatelessWidget {
     final r = Rx.of(context);
     final m = r.mobile;
     final align = m ? CrossAxisAlignment.center : CrossAxisAlignment.start;
-    final apps = kProjects.where((p) => p.type == 'Professional').length;
     final pkgs = kProjects.where((p) => p.type == 'Open Source').length;
 
     return Column(
@@ -104,10 +103,11 @@ class _HeroText extends StatelessWidget {
                 repeatForever: true,
                 pause: const Duration(milliseconds: 1400),
                 animatedTexts: [
-                  for (final s in const [
-                    'Flutter Engineer',
+                      for (final s in const [ 
                     'AI & ML Engineer',
-                    '3D Rendering Engineer',
+                    'Flutter Developer',
+                    'Software Engineer',
+                    '3D Game Engineer',
                     'Full-Stack Developer',
                   ])
                     TypewriterAnimatedText(s,
@@ -164,9 +164,9 @@ class _HeroText extends StatelessWidget {
             runSpacing: 16,
             alignment: m ? WrapAlignment.center : WrapAlignment.start,
             children: [
-              _Stat('$apps', 'Live Apps'),
+              _Stat('$kAppsStat+', 'Live Apps'),
               _Stat('$pkgs', 'pub.dev Packages'),
-              _Stat('${kProjects.length}', 'Projects Built'),
+              _Stat('$kProjectsStat+', 'Projects Built'),
             ],
           ),
         ),

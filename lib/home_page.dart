@@ -32,7 +32,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _sc = ScrollController();
   final _keys = List.generate(_items.length, (_) => GlobalKey());
   final _progress = ValueNotifier<double>(0);
@@ -41,6 +41,8 @@ class _HomePageState extends State<HomePage>
 
   // inertia scrolling for mouse wheels on desktop web
   late final Ticker _ticker;
+  late final AnimationController _streak = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 750));
   double _target = 0;
 
   @override
@@ -54,6 +56,7 @@ class _HomePageState extends State<HomePage>
   @override
   void dispose() {
     _ticker.dispose();
+    _streak.dispose();
     _sc.dispose();
     _progress.dispose();
     super.dispose();
@@ -93,6 +96,9 @@ class _HomePageState extends State<HomePage>
       if (box.localToGlobal(Offset.zero).dy <= vh * 0.4) a = i;
     }
     final top = _sc.offset > 600;
+    if (a != _active && a > 0 && !MediaQuery.disableAnimationsOf(context)) {
+      _streak.forward(from: 0); // neon sweep on section change
+    }
     if (a != _active || top != _showTop) {
       setState(() {
         _active = a;
@@ -108,6 +114,32 @@ class _HomePageState extends State<HomePage>
     Scrollable.ensureVisible(ctx,
         duration: const Duration(milliseconds: 850),
         curve: Curves.easeInOutCubic);
+  }
+
+  static const _fx = [
+    SecFx.shutter, // unused (hero has its own scroll effect)
+    SecFx.shutter, // About: shutter opens from centre
+    SecFx.door, // Skills: 3D door swing
+    SecFx.flipUp, // Projects: 3D flip up from below
+    SecFx.iris, // Contact: iris reveal
+  ];
+
+  Widget _wrap(int i, Widget s) {
+    final body = RepaintBoundary(child: s);
+    if (i == 0) {
+      // hero recedes slightly as you scroll away (transform only, no opacity)
+      return AnimatedBuilder(
+        animation: _sc,
+        child: body,
+        builder: (ctx, ch) {
+          final vh = MediaQuery.sizeOf(ctx).height;
+          final p = _sc.hasClients ? (_sc.offset / vh).clamp(0.0, 1.0) : 0.0;
+          return Transform.scale(
+              scale: 1 - 0.07 * p, alignment: Alignment.bottomCenter, child: ch);
+        },
+      );
+    }
+    return SectionTransition(fx: _fx[i], child: body);
   }
 
   @override
@@ -135,11 +167,39 @@ class _HomePageState extends State<HomePage>
             physics: smoothWheel ? const NeverScrollableScrollPhysics() : null,
             child: Column(children: [
               for (var i = 0; i < sections.length; i++) ...[
-                Container(
-                    key: _keys[i], child: RepaintBoundary(child: sections[i])),
+                Container(key: _keys[i], child: _wrap(i, sections[i])),
                 if (i < sections.length - 1) const NeonDivider(),
               ],
             ]),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _streak,
+              builder: (_, __) {
+                final v = _streak.value;
+                if (v == 0 || v == 1) return const SizedBox.shrink();
+                final x = -2.1 + 5.2 * Curves.easeInOutCubic.transform(v);
+                return Align(
+                  alignment: Alignment(x, 0),
+                  child: FractionallySizedBox(
+                    widthFactor: 0.35,
+                    heightFactor: 1,
+                    child: const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [
+                          Color(0x0000D4FF),
+                          Color(0x2E00D4FF),
+                          Color(0x426C63FF),
+                          Color(0x0000D4FF),
+                        ]),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
         Positioned(

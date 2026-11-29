@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+// Headline numbers shown in the Hero and About stats. Change them here only.
+const kAppsStat = 10; // shown as "10+"
+const kProjectsStat = 20; // shown as "20+"
+
 const kName = 'Dhanush PB';
 const kEmail = 'dhanushpb49@gmail.com';
 const kPhone = '+91 9947191878';
@@ -38,6 +42,25 @@ class Project {
 }
 
 const List<Project> kProjects = [
+  Project(
+    title: 'The Planet Survivor',
+    desc:
+        'A real-time 3D survival game built entirely in Flutter. Explore an alien planet as a fully rigged, animated character, collect coins and stay alive.',
+    tech: ['Flutter', 'flutter_scene', 'Dart', '3D Game'],
+    color: Color(0xFF14B8A6),
+    platform: 'GitHub',
+    url: 'https://github.com/Dhanush-Pb/THE-PLANET-SURVIVOR',
+    features: [
+      'Alien-planet 3D world rendered with flutter_scene',
+      'Rigged 3D character with 212 embedded animations',
+      'Walk, run, jump, crouch and dodge movement system',
+      'Orbit camera with rotate and zoom',
+      'Coin collection and health-based survival mechanics',
+      'Touch joystick for mobile, keyboard for desktop',
+    ],
+    type: '3D Game',
+    icon: Icons.public,
+  ),
   Project(
     title: 'NamoDeva',
     desc:
@@ -225,6 +248,22 @@ const List<Project> kProjects = [
     icon: Icons.task_alt,
     rating: 4.0,
   ),
+  Project(
+    title: 'HandGesture AI',
+    desc:
+        'Real-time hand gesture recognition using computer vision and machine learning to control actions with just your hand.',
+    tech: ['Python', 'OpenCV', 'AI / ML', 'Computer Vision'],
+    color: Color(0xFFFF6B9D),
+    platform: 'GitHub',
+    url: 'https://github.com/Dhanush-Pb/HandGestureAI-ML',
+    features: [
+      'Real-time hand tracking from camera feed',
+      'ML-based gesture classification',
+      'Gesture-to-action mapping',
+    ],
+    type: 'Mini Projects',
+    icon: Icons.back_hand,
+  ),
 ];
 
 class Skill {
@@ -297,6 +336,9 @@ class Building {
 }
 
 const List<Building> kBuilding = [
+  Building('Flutter Mobile App Development',
+      'Production-grade Flutter apps for Android and iOS: clean architecture, smooth animation, published on Google Play and the Amazon Appstore.',
+      Icons.phone_android_rounded, C0.cyan),
   Building('AI / ML Engineering',
       'Python, TensorFlow and Keras models trained, evaluated and shipped inside apps.',
       Icons.psychology_rounded, C0.primary),
@@ -305,7 +347,7 @@ const List<Building> kBuilding = [
       Icons.view_in_ar_rounded, C0.pink),
   Building('LLM-Powered Products',
       'Gemini-driven assistants and chat experiences, like Lumiconvo.',
-      Icons.smart_toy_rounded, C0.cyan),
+      Icons.smart_toy_rounded, Color(0xFF4ADE80)),
 ];
 
 // tiny const colour holder so data.dart does not import theme.dart

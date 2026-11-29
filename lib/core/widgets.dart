@@ -263,7 +263,7 @@ class SectionWrap extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: 1280, minHeight: minHeight),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
-              r.pad, top ?? (r.mobile ? 64 : 110), r.pad, r.mobile ? 64 : 110),
+              r.pad, top ?? (r.mobile ? 36 : 60), r.pad, r.mobile ? 36 : 60),
           child: child,
         ),
       ),
@@ -291,7 +291,7 @@ class SectionTitle extends StatelessWidget {
       crossAxisAlignment:
           center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
-        Text('// $eyebrow', style: T.mono(13)),
+        Text(eyebrow.toUpperCase(), style: T.mono(13).copyWith(letterSpacing: 3)),
         const SizedBox(height: 12),
         Wrap(
           alignment: center ? WrapAlignment.center : WrapAlignment.start,
@@ -399,4 +399,153 @@ class _GradButtonState extends State<GradButton> {
           ),
         ),
       );
+}
+
+
+/// Cinematic section transitions. Every effect is transform + clip only
+/// (no opacity layers, no blur), runs once, and the section itself sits behind
+/// a RepaintBoundary, so the GPU just moves a cached texture.
+enum SecFx { shutter, door, flipUp, iris }
+
+class _FxClip extends CustomClipper<Path> {
+  final SecFx fx;
+  final double c; // 0..1 clip progress
+  const _FxClip(this.fx, this.c);
+  @override
+  Path getClip(Size s) {
+    final p = Path();
+    if (c <= 0) return p; // fully hidden
+    switch (fx) {
+      case SecFx.shutter: // opens from the centre line outwards
+        p.addRect(Rect.fromCenter(
+            center: s.center(Offset.zero), width: s.width * c, height: s.height));
+        break;
+      case SecFx.door: // wipes left to right behind the swinging door
+        p.addRect(Rect.fromLTWH(0, 0, s.width * (c * 1.5).clamp(0.0, 1.0), s.height));
+        break;
+      case SecFx.flipUp:
+        p.addRect(Offset.zero & s);
+        break;
+      case SecFx.iris: // growing ellipse
+        p.addOval(Rect.fromCenter(
+            center: s.center(Offset.zero),
+            width: s.width * 1.6 * c,
+            height: s.height * 1.6 * c));
+        break;
+    }
+    return p;
+  }
+
+  @override
+  bool shouldReclip(covariant _FxClip o) => o.c != c || o.fx != fx;
+}
+
+class SectionTransition extends StatefulWidget {
+  final Widget child;
+  final SecFx fx;
+  const SectionTransition({super.key, required this.child, required this.fx});
+  @override
+  State<SectionTransition> createState() => _SectionTransitionState();
+}
+
+class _SectionTransitionState extends State<SectionTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 1500));
+  late final Animation<double> _e =
+      CurvedAnimation(parent: _c, curve: Curves.easeOutQuart);
+  late final Animation<double> _clip = CurvedAnimation(
+      parent: _c, curve: const Interval(0, 0.7, curve: Curves.easeInOutCubic));
+  bool _started = false;
+  double _vh = 800;
+
+  @override
+  void initState() {
+    super.initState();
+    ScrollBus.i.addListener(_check);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // respect "reduce motion": show the section immediately
+    if (MediaQuery.disableAnimationsOf(context) && !_started) {
+      _started = true;
+      ScrollBus.i.removeListener(_check);
+      _c.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    ScrollBus.i.removeListener(_check);
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _check() {
+    if (_started || !mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    if (box.localToGlobal(Offset.zero).dy < _vh * 0.85) {
+      _started = true;
+      ScrollBus.i.removeListener(_check);
+      _c.forward();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _vh = MediaQuery.sizeOf(context).height;
+    final m = Rx.of(context).mobile ? 0.55 : 1.0;
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (_, ch) {
+        final k = 1 - _e.value, e = _e.value;
+        final done = _c.isCompleted;
+        Matrix4 mtx;
+        var al = Alignment.center;
+        switch (widget.fx) {
+          case SecFx.shutter:
+            final s = 1.2 - 0.2 * e;
+            mtx = Matrix4.identity()
+              ..rotateZ(-0.06 * k * m)
+              ..scale(s, s, 1.0);
+            break;
+          case SecFx.door:
+            mtx = Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..translate(-140.0 * k * m, 0.0)
+              ..rotateY(-1.15 * k)
+              ..scale(0.85 + 0.15 * e, 0.85 + 0.15 * e, 1.0);
+            al = Alignment.centerLeft;
+            break;
+          case SecFx.flipUp:
+            mtx = Matrix4.identity()
+              ..setEntry(3, 2, 0.0010)
+              ..translate(0.0, 240.0 * k * m)
+              ..rotateX(1.2 * k);
+            al = Alignment.topCenter;
+            break;
+          case SecFx.iris:
+            final s = 0.72 + 0.28 * e;
+            mtx = Matrix4.identity()
+              ..rotateZ(0.10 * k * m)
+              ..scale(s, s, 1.0);
+            break;
+        }
+        return Transform(
+          transform: mtx,
+          alignment: al,
+          child: ClipPath(
+            clipper: _FxClip(widget.fx, _clip.value),
+            clipBehavior: done ? Clip.none : Clip.hardEdge,
+            child: ch,
+          ),
+        );
+      },
+    );
+  }
 }

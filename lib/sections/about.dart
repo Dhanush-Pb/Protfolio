@@ -76,9 +76,9 @@ class AboutSection extends StatelessWidget {
       spacing: 18,
       runSpacing: 18,
       children: [
-        _Count(kProjects.where((p) => p.type == 'Professional').length, 'Apps Published'),
+        const _Count(kAppsStat, 'Apps Published', suffix: '+'),
         _Count(kProjects.where((p) => p.type == 'Open Source').length, 'pub.dev Packages'),
-        _Count(kProjects.length, 'Projects Built'),
+        const _Count(kProjectsStat, 'Projects Built', suffix: '+'),
         const _Count(3, 'Tech Domains'),
       ],
     );
@@ -130,8 +130,8 @@ class _Pillar extends StatelessWidget {
 
 class _Count extends StatelessWidget {
   final int value;
-  final String label;
-  const _Count(this.value, this.label);
+  final String label, suffix;
+  const _Count(this.value, this.label, {this.suffix = ''});
   @override
   Widget build(BuildContext context) => OnVisible(
         builder: (_, v) => Container(
@@ -148,7 +148,7 @@ class _Count extends StatelessWidget {
               duration: const Duration(milliseconds: 1600),
               curve: Curves.easeOutCubic,
               builder: (_, x, __) =>
-                  GradientText('${x.round()}', style: T.display(38)),
+                  GradientText('${x.round()}$suffix', style: T.display(38)),
             ),
             const SizedBox(height: 4),
             Text(label, style: T.body(12.5)),

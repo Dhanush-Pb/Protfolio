@@ -73,7 +73,7 @@ class _SkillsSectionState extends State<SkillsSection> {
         ),
         const SizedBox(height: 20),
         LayoutBuilder(builder: (_, c) {
-          final cols = c.maxWidth > 900 ? 3 : (c.maxWidth > 600 ? 2 : 1);
+          final cols = c.maxWidth > 1000 ? 4 : (c.maxWidth > 600 ? 2 : 1);
           final cw = (c.maxWidth - 18 * (cols - 1)) / cols;
           return Wrap(spacing: 18, runSpacing: 18, children: [
             for (var i = 0; i < kBuilding.length; i++)
